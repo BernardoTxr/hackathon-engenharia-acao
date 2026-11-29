@@ -24,7 +24,7 @@ const teams = [
 ]
 
 function BrandMark() {
-  return <div className="brand-mark" aria-label="Prefeitura de São Paulo">
+  return <div className="brand-mark" aria-label="Alocador Urbano">
     <svg viewBox="0 0 40 44" aria-hidden="true">
       <path d="M7 6h26v20c0 8-6 13-13 16C13 39 7 34 7 26V6Z" fill="#fff" stroke="currentColor" strokeWidth="2.5"/>
       <path d="M9 9h22v8H9z" fill="currentColor"/><path d="M10 23l20-7v7l-20 7z" fill="#e53935"/>
@@ -34,6 +34,7 @@ function BrandMark() {
 }
 
 function Header({ active, setActive }) {
+  const [menuOpen, setMenuOpen] = useState(false)
   const nav = [
     ['classificacao', 'Classificação'],
     ['divisao', 'Divisão de serviço'],
@@ -44,15 +45,15 @@ function Header({ active, setActive }) {
     <div className="topbar">
       <div className="brand" onClick={() => setActive('classificacao')}>
         <BrandMark />
-        <div><strong>SP Urbanismo</strong><span>Prefeitura de São Paulo</span></div>
+        <div><strong>Alocador Urbano</strong><span>Protótipo · Hackathon 2026</span></div>
       </div>
-      <nav>{nav.map(([key, label]) => <button key={key} className={active === key ? 'active' : ''} onClick={() => setActive(key)}>{label}</button>)}</nav>
+      <nav id="main-navigation" className={menuOpen ? 'mobile-open' : ''} aria-label="Seções do protótipo">{nav.map(([key, label]) => <button key={key} className={active === key ? 'active' : ''} onClick={() => { setActive(key); setMenuOpen(false) }}>{label}</button>)}</nav>
       <div className="header-actions">
-        <button className="icon-btn"><Search size={19}/></button>
-        <button className="icon-btn bell"><Bell size={19}/><i /></button>
+        <button className="icon-btn" aria-label="Ver lista de demandas" onClick={() => setActive('lista')}><Search size={19}/></button>
+        <button className="icon-btn bell" aria-label="Notificações ilustrativas" disabled><Bell size={19}/><i /></button>
         <div className="avatar">LM</div>
       </div>
-      <button className="mobile-menu"><Menu /></button>
+      <button className="mobile-menu" aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'} aria-expanded={menuOpen} aria-controls="main-navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
     </div>
   </header>
 }
@@ -81,7 +82,7 @@ function Classification() {
     <section className="classify-grid simple">
       <article className="panel incident-card">
         <div className="incident-image">
-          <img src="/pothole.jpeg" alt="Buraco em via pública"/>
+          <img src={`${import.meta.env.BASE_URL}pothole.jpeg`} alt="Buraco em via pública"/>
           <Pill tone="urgent">Alta prioridade</Pill>
           <button className="photo-nav left">‹</button><button className="photo-nav right">›</button>
           <span className="photo-count">1 / 3</span>
@@ -121,11 +122,12 @@ function DemandList() {
   return <main>
     <PageIntro eyebrow="Banco de ocorrências" title="Lista de demandas" description="Acompanhe, filtre e organize todas as solicitações recebidas." action={<button className="primary"><Plus size={17}/> Nova demanda</button>} />
     <section className="panel table-panel">
-      <div className="table-tools"><div className="search-field"><Search size={18}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar protocolo, serviço ou endereço"/></div><button className="secondary"><SlidersHorizontal size={17}/> Filtros <span>2</span></button><button className="secondary">Mais recentes <ChevronDown size={16}/></button></div>
-      <div className="table-meta"><b>24 demandas</b><span>8 selecionadas para hoje</span></div>
+      <div className="table-tools"><div className="search-field"><Search size={18}/><input aria-label="Buscar demandas fictícias" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar protocolo, serviço ou endereço"/></div><button className="secondary"><SlidersHorizontal size={17}/> Filtros <span>2</span></button><button className="secondary">Mais recentes <ChevronDown size={16}/></button></div>
+      <div className="table-meta"><b>{filtered.length} demandas de exemplo</b><span>{demands.filter(d => d.status === 'Selecionada').length} selecionadas</span></div>
       <div className="table-wrap"><table><thead><tr><th><input type="checkbox"/></th><th>Protocolo</th><th>Tipo e localização</th><th>Recebida em</th><th>Prioridade</th><th>Pontos</th><th>Tempo</th><th>Status</th><th></th></tr></thead>
       <tbody>{filtered.map(d=><tr key={d.id}><td><input type="checkbox"/></td><td><b>#{d.id}</b></td><td><div className="demand-name"><span className="mini-icon"><MapPin/></span><span><b>{d.type}</b><small>{d.address}</small></span></div></td><td>{d.date}</td><td><Pill tone={d.priority==='Crítica'?'urgent':d.priority==='Alta'?'warning':'neutral'}>{d.priority}</Pill></td><td><b>{d.points}</b></td><td>{d.time}</td><td><span className={`status-dot ${d.status==='Selecionada'?'green':''}`}/>{d.status}</td><td><MoreHorizontal size={18}/></td></tr>)}</tbody></table></div>
-      <div className="pagination"><span>Mostrando 1–6 de 24</span><div><button>‹</button><button className="active">1</button><button>2</button><button>3</button><button>4</button><button>›</button></div></div>
+      {filtered.length === 0 && <p className="empty-state" role="status">Nenhuma demanda encontrada. Tente outro protocolo ou endereço.</p>}
+      <div className="pagination"><span>Mostrando {filtered.length} de {demands.length} exemplos</span></div>
     </section>
   </main>
 }
@@ -146,7 +148,7 @@ function Division() {
         <button className="ghost full">Ver rota no mapa <ArrowUpRight size={16}/></button>
       </article>)}
     </section>
-    <section className="panel route-panel"><div className="panel-head"><div><p className="eyebrow">Cobertura prevista</p><h2>Mapa de rotas do dia</h2></div><div className="route-legend">{teams.map(t=><span key={t.name}><i style={{background:t.color}}/>{t.name}</span>)}</div></div><div className="map-shell"><img src="/rota_otima.png" alt="Mapa com rota ótima para as equipes"/><div className="map-overlay"><MapPin size={16}/><span><b>8 serviços</b> em 3 regiões</span></div></div></section>
+    <section className="panel route-panel"><div className="panel-head"><div><p className="eyebrow">Exemplo do notebook</p><h2>Rota em uma rede sintética</h2></div></div><div className="map-shell"><img src={`${import.meta.env.BASE_URL}rota_otima.png`} alt="Exemplo de rota do otimizador para uma equipe em uma rede sintética"/></div></section>
   </main>
 }
 
@@ -178,7 +180,7 @@ function WeightRow({color,label,description,value,onChange}) { return <div class
 
 function App() {
   const [active, setActive] = useState('classificacao')
-  return <><Header active={active} setActive={setActive}/>{active==='classificacao'&&<Classification/>}{active==='lista'&&<DemandList/>}{active==='divisao'&&<Division/>}{active==='variaveis'&&<Variables/>}<footer><span>Alocador Urbano · Protótipo operacional</span><span>Dados atualizados em 22 ago 2026, 09:48</span></footer></>
+  return <><Header active={active} setActive={setActive}/><p className="demo-notice">Protótipo de hackathon com dados fictícios. As operações apresentadas são ilustrativas.</p>{active==='classificacao'&&<Classification/>}{active==='lista'&&<DemandList/>}{active==='divisao'&&<Division/>}{active==='variaveis'&&<Variables/>}<footer><span>Alocador Urbano · Hackathon Engenharia e Ação de São Paulo 2026</span><span>Projeto de impacto social · Demonstração</span></footer></>
 }
 
 createRoot(document.getElementById('root')).render(<App />)
