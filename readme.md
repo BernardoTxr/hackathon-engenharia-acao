@@ -1,3 +1,100 @@
+# Urban Maintenance Planner
+
+**Hackathon Engenharia e Ação de São Paulo 2026 · Social-impact project**
+
+How can a maintenance team choose a day's repairs when there are more requests than working hours? This project explores that question through a route optimizer and a frontend prototype for managing urban-service requests.
+
+The goal is to make the allocation of public-service resources easier to inspect: balance request priority, how long residents have waited, travel and service time, and the disruption caused by the selected works.
+
+[Optimizer notebook](alocador_diario_mock.ipynb) · [Pitch](pitch_final.html) · [Demo video](video.mp4)
+
+![Example of the selected maintenance route on a synthetic urban network](outputs/rota_otima.png)
+
+## Two parts of the project
+
+| Part | What is implemented |
+| --- | --- |
+| **Optimization notebook** | A reproducible synthetic network, a single maintenance crew, a fixed daily plan, exact subset/route optimization, heuristic baselines, schedules, and result plots |
+| **React interface** | A visual prototype for classifying requests, viewing a demand list, illustrating crew allocation, and adjusting weights |
+
+The frontend uses mock requests and example crew assignments. It is separate from the notebook optimizer and does not currently send those requests to a live optimization backend. The municipal-style interface is a hackathon demonstration, not an official operational service.
+
+## Optimization approach
+
+The notebook models a road network with fixed travel times and estimates of people affected by each intervention. Each request has a priority, age, service duration, and location. At the beginning of the day, the optimizer selects a subset and orders the visits within the crew's working hours.
+
+It balances three terms:
+
+- A penalty for priority-weighted, long-open requests left unattended: `priority × age²`.
+- The total priority of the requests completed.
+- The estimated population affected by the selected works.
+
+Travel consumes the available shift time. A shortest-path calculation provides travel times between stops, and Held–Karp-style dynamic programming finds the best route for each candidate subset. This is an exact approach for the small examples here; the subset search is exponential and is not intended as a city-scale solver.
+
+## Experiments you can inspect
+
+The notebook starts with **20 network vertices, 10 requests, and one eight-hour crew shift**. It compares the exact solution with greedy gain-per-minute, greedy priority, nearest-neighbor, and random-route baselines. A later experiment repeats the comparison over **30 seeded synthetic demand scenarios**.
+
+The saved 30-scenario outputs illustrate the trade-off rather than a win on every metric:
+
+| Method | Mean age of the oldest unattended request (days) | Mean priority completed | Mean estimated people affected |
+| --- | ---: | ---: | ---: |
+| Exact optimizer | 8.43 | 20.40 | 3,295 |
+| Greedy gain/minute | 9.10 | 18.87 | 3,026 |
+| Greedy priority | 11.77 | 20.57 | 3,225 |
+| Nearest neighbor | 12.57 | 18.53 | 3,836 |
+
+These are recorded notebook results on synthetic instances with fixed objective weights, not measured outcomes from a municipal deployment. A hard maximum waiting time would require an explicit service constraint; the age penalty alone does not guarantee one.
+
+![Comparison across the 30 synthetic demand scenarios](outputs/experimentos_multiplas_instancias.png)
+
+## Run the optimizer
+
+From the repository root:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/jupyter lab alocador_diario_mock.ipynb
+```
+
+Run the notebook cells in order. Figures are written to `outputs/`. Try changing `WEIGHTS`, `SHIFT_MINUTES`, or `RETURN_TO_BASE` in the configuration cell and compare the resulting route and service trade-offs.
+
+## Run the interface
+
+Use Node.js **20.19+ or 22.12+** and npm:
+
+```bash
+npm ci
+npm run dev
+```
+
+Open the address printed by Vite. The interface uses fictional sample data; buttons illustrate the proposed workflow and do not persist changes or run the notebook optimizer. To produce and inspect a static build:
+
+```bash
+npm run build
+npm run preview
+```
+
+The Vite build uses relative asset paths, so `dist/` can be served from a repository subpath. Dependencies and generated builds are excluded from source control.
+
+## Repository guide
+
+| Path | Contents |
+| --- | --- |
+| [`alocador_diario_mock.ipynb`](alocador_diario_mock.ipynb) | Model, exact solver, baselines, schedules, and experiments |
+| [`outputs/`](outputs/) | Network, route, objective, and experiment figures |
+| [`src/main.jsx`](src/main.jsx) | React interface and its mock data |
+| [`src/styles.css`](src/styles.css) | Interface styling |
+| [`requirements.txt`](requirements.txt) | Notebook dependencies |
+| [`package.json`](package.json) | Frontend scripts and dependencies |
+
+Developed as a team project for **Hackathon Engenharia e Ação de São Paulo 2026**. The repository preserves the hackathon prototype and subsequent analysis; individual contributions can be inspected in the [commit history](https://github.com/BernardoTxr/hackathon-engenharia-acao/commits/master/).
+
+
+<details>
+<summary>Full mathematical formulation and design notes (Portuguese)</summary>
+
 # Alocador Diário de Recursos Urbanos
 
 ## 1. Objetivo
@@ -346,3 +443,6 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/jupyter lab alocador_diario_mock.ipynb
 ```
+
+
+</details>
